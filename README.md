@@ -1,6 +1,6 @@
 # EduArm - contrôleur Raspberry Pi
 
-Base Python pour vérifier le HAT de la carte socle EduArm avec une Raspberry Pi 4B. Ce dépôt ne contient pas encore ROS : il regroupe le brochage, un utilitaire de LED et des outils génériques pour construire et échanger des trames CAN.
+Base Python pour vérifier le HAT de la carte socle EduArm avec une Raspberry Pi 4B. Ce dépôt regroupe le brochage, un utilitaire de LED et des outils génériques pour construire et échanger des trames CAN.
 
 ## Prérequis
 
@@ -11,8 +11,8 @@ Base Python pour vérifier le HAT de la carte socle EduArm avec une Raspberry Pi
 ## Cloner et installer
 
 ```bash
-git clone <URL_DU_DEPOT>
-cd Raspberry_Controller
+git clone https://github.com/EduArmProject/lib_hat.git
+cd lib_hat
 
 sudo apt update
 sudo apt install python3-venv python3-lgpio
@@ -34,7 +34,9 @@ Le module eduarm.CAN fournit un modèle de trame CAN/CAN-FD et une conversion ve
 
 L'interface Linux (par exemple can0) doit être activée et configurée séparément selon le contrôleur CAN réellement monté et son pilote. Le HAT prévoit MCP2518FD ou un adaptateur USB-CAN : ne supposez pas que can0 existe avant d'avoir configuré et vérifié le pilote.
 
-Pour découvrir comment configurer le bus CAN, installer les outils nécessaires et utiliser les fonctionnalités CAN/CAN-FD, consultez [CAN.md](src/CAN/CAN.md).
+Pour découvrir comment configurer le bus CAN, installer les outils nécessaires et utiliser les fonctionnalités CAN/CAN-FD, consultez [CAN](src/can_protocol/README.md).
+
+Pour consulter le protocol can, consultez le document [Can FD](docs/CAN_FD.pdf)
 
 ## Vérification d'une LED
 
@@ -53,16 +55,22 @@ La commande `on` allume la LED pendant une seconde par défaut, puis libère la 
 ## Arborescence
 
 ```text
-.
+lib_hat/
 ├── .gitignore
 ├── pyproject.toml
 ├── README.md
+├── docs/
+│   └─── CAN_FD.pdf
 ├── src/
 │   └├── GPIO/
 │    │   ├── GPIO.md
 │    │   └── pins.py
-│    ├── CAN/
-│    │   └── frames.py
+│    ├── can_protocol/
+│    │   ├── canbus.py
+│    │   ├── decode.py
+│    │   ├── encode.py
+│    │   ├── protocol.py
+│    │   └── README.md
 │    ├── app/
 │    │   └── main.py
 │    └── core/
