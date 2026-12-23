@@ -15,38 +15,30 @@ def find_name(table, value):
 def decode(msg):
     function = msg.arbitration_id >> 4
     motor = msg.arbitration_id & 0xF
-    name = find_name(receive_general_id, function)
     data = bytes(msg.data)
-
-    if msg.is_extended_id or name == "unknown" or not 1 <= motor <= MOTOR_COUNT:
-        return None
+    name = find_name(receive_general_id, function)
+    if msg.is_extended_id or not 1 <= motor <= 6:
+        name = "unknown"
 
     result = {
         "type": name,
         "motor": motor,
+        "id": msg.arbitration_id,
+        "dlc": len(data),
+        "raw": data.hex(" "),
     }
 
-    if name == "ack":
-        if len(data) == 2:
-            result["function"] = find_name(general_id, data[0])
-            result["status"] = find_name(ack_status, data[1])
-        elif len(data) == 48:
-            result["raw"] = data
-        else:
-            return None
+    if name == "ack" and len(data) == 2:
+        result["function"] = find_name(general_id, data[0])
+        result["status"] = find_name(ack_status, data[1])
 
-    elif name == "driver_state":
-        if len(data) != 1:
-            return None
-        ok = []
-        faults = []
+    if name == "driver_state" and len(data) == 1:
+        result["ok"] = []
+        result["faults"] = []
         for flag in driver_health_flags:
-            print("data 0 : ",data[0])
             if data[0] & driver_health_flags[flag]:
-                ok.append(flag)
+                result["ok"].append(flag)
             else:
-                faults.append(flag)
-        result["ok"] = ok
-        result["faults"] = faults
+                result["faults"].append(flag)
 
     return result

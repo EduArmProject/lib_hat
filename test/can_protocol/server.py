@@ -24,22 +24,38 @@ def build_message(form):
         return encode.desactivate(motor)
     if action == "led":
         return encode.led(form["color"], motor)
-
-    speed = float(form["speed"])
-
+    if action == "init":
+        return encode.init(form["init_option"], motor)
+    if action == "save_reload":
+        return encode.save_reload(form["save_option"], motor)
     if action == "homing":
-        return encode.homing(motor, form["mode"], form["direction"], speed)
-
+        return encode.homing(motor, form["mode"], form["direction"],
+                             float(form["homing_speed"]))
     if action == "movement":
-        angle = float(form["angle"])
-        imax = int(form["imax"])
         if motor is not None:
-            return encode.move(motor, angle, speed, imax)
+            return encode.move(motor, float(form["angle"]),
+                               float(form["speed"]), int(form["imax"]))
         moves = {}
-        for number in range(1, 7):
-            moves[number] = (angle, speed, imax)
+        for number, values in form["moves"].items():
+            moves[int(number)] = (float(values[0]), float(values[1]), int(values[2]))
+        if not moves:
+            raise ValueError("coche au moins un moteur")
         return encode.move_all(moves)
-
+    if action == "config":
+        return encode.config(
+            motor,
+            flags=form["flags"],
+            ctrl=form["ctrl"],
+            microsteps=int(form["microsteps"]),
+            ihold=int(form["ihold"]),
+            irun=int(form["irun"]),
+            fullsteps=int(form["fullsteps"]),
+            angle_min=float(form["angle_min"]),
+            angle_max=float(form["angle_max"]),
+            kp=int(form["kp"]),
+            ki=int(form["ki"]),
+            kd=int(form["kd"]),
+        )
     raise ValueError(f"unknown action: {action}")
 
 
@@ -54,7 +70,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/":
             self.reply("text/html; charset=utf-8", PAGE.read_text(encoding="utf-8"))
         elif self.path == "/log":
-            self.reply("text/plain; charset=utf-8", "\n".join(get_history()))
+            self.reply("application/json", json.dumps(get_history()))
         else:
             self.send_error(404)
 
@@ -67,11 +83,11 @@ class Handler(BaseHTTPRequestHandler):
             form = json.loads(self.rfile.read(length))
             send(bus, build_message(form))
         except Exception as error:
-            log(f"ERROR : {error!r}")
+            log("error", f"ERROR : {error!r}")
         self.reply("text/plain", "ok")
 
     def log_message(self, format, *args):
-        pass  # keep the terminal for CAN frames only
+        pass
 
 
 def main():

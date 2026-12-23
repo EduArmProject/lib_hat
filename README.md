@@ -15,7 +15,7 @@ git clone https://github.com/EduArmProject/lib_hat.git
 cd lib_hat
 
 sudo apt update
-sudo apt install python3-venv python3-lgpio
+sudo apt install python3-venv python3-lgpio can-utils python3-can
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e .
@@ -75,10 +75,11 @@ lib_hat/
 │    │   └── main.py
 │    └── core/
 │        └── led.py
-└── tests/
+└── test/
     └├──can_protocol/ 
      │   ├── index.html
      │   ├── server.py
+     │   ├── show.py
      │   ├── test_can.py
      └── README.md
 ```

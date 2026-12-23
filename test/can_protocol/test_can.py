@@ -7,16 +7,23 @@ import can
 
 from can_protocol import encode
 from can_protocol.canbus import CanBus
+from show import format_rx, format_tx
 
-# Last frames, shown by the web page
+COLORS = {
+    "tx": "\033[96m",
+    "rx": "\033[92m",
+    "error": "\033[91m",
+}
+RESET = "\033[0m"
+
 history = deque(maxlen=50)
 lock = threading.Lock()
 
 
-def log(text):
-    print(text, flush=True)
+def log(kind, text):
+    print(f"{COLORS[kind]}{text}{RESET}", flush=True)
     with lock:
-        history.append(text)
+        history.append({"kind": kind, "text": text})
 
 
 def get_history():
@@ -34,9 +41,9 @@ def send(bus, msg):
     try:
         bus.send(msg)
     except can.CanError as error:
-        log(f"TX ERROR : {error}")
+        log("error", f"TX ERROR : {error}")
         return
-    log(f"MSG : {msg}")
+    log("tx", format_tx(msg))
 
 
 def listen(bus):
@@ -44,11 +51,11 @@ def listen(bus):
         try:
             frame = bus.receive()
         except can.CanError as error:
-            log(f"RX ERROR : {error}")
+            log("error", f"RX ERROR : {error}")
             time.sleep(1)
             continue
         if frame is not None:
-            log(f"RX  : {frame}")
+            log("rx", format_rx(frame))
 
 
 def main():

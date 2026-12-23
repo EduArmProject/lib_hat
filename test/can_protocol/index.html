@@ -2,68 +2,175 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <title>Test CAN EduArm</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EduArm - Test CAN</title>
   <style>
-    body { font-family: sans-serif; max-width: 700px; margin: 20px auto; }
-    label { display: inline-block; margin: 5px 10px 5px 0; }
-    input { width: 70px; }
-    pre { background: #222; color: #eee; padding: 10px; overflow: auto; }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: #f3f4f6; color: #1f2937; }
+    header { background: #1f2937; color: #fff; padding: 14px 24px; border-bottom: 4px solid #f4b400;
+             display: flex; justify-content: space-between; align-items: center; }
+    h1 { margin: 0; font-size: 20px; }
+    main { max-width: 800px; margin: 20px auto; padding: 0 12px; }
+    .card { background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 16px;
+            box-shadow: 0 1px 4px #0002; }
+    label { display: inline-flex; align-items: center; gap: 6px; margin: 6px 14px 6px 0; }
+    input, select { padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px; }
+    input[type=number] { width: 90px; }
+    button { border: 0; border-radius: 6px; padding: 10px 20px; font-weight: bold; cursor: pointer; }
+    button:hover { filter: brightness(0.92); }
+    .send { background: #f4b400; }
+    .stop { background: #dc2626; color: #fff; }
+    #log { background: #111827; border-radius: 10px; padding: 12px; height: 380px; overflow: auto;
+           font: 13px monospace; white-space: pre-wrap; }
+    .tx { color: #67e8f9; }
+    .rx { color: #86efac; }
+    .error { color: #fca5a5; }
+    #log div { margin-bottom: 8px; }
   </style>
 </head>
 <body>
-  <h1>Test CAN EduArm</h1>
+  <header>
+    <h1>EduArm · Test CAN-FD</h1>
+    <button class="stop" onclick="send('stop')">STOP TOUS</button>
+  </header>
+  <main>
+    <div class="card">
+      <label>Action
+        <select id="action" onchange="update()">
+          <option value="movement">Mouvement</option>
+          <option value="homing">Homing</option>
+          <option value="led">LED</option>
+          <option value="stop">Stop</option>
+          <option value="activate">Activer</option>
+          <option value="desactivate">Désactiver</option>
+          <option value="init">Init</option>
+          <option value="config">Config</option>
+          <option value="save_reload">Save / reload</option>
+        </select>
+      </label>
+      <label>Moteur
+        <select id="motor" onchange="update()">
+          <option value="all">Tous (broadcast)</option>
+          <option>1</option><option>2</option><option>3</option>
+          <option>4</option><option>5</option><option>6</option>
+        </select>
+      </label>
 
-  <label>Action
-    <select id="action">
-      <option>led</option>
-      <option>movement</option>
-      <option>homing</option>
-      <option>activate</option>
-      <option>desactivate</option>
-    </select>
-  </label>
-  <label>Moteur
-    <select id="motor">
-      <option value="all">tous</option>
-      <option>1</option><option>2</option><option>3</option>
-      <option>4</option><option>5</option><option>6</option>
-    </select>
-  </label>
-  <br>
-  <label>LED
-    <select id="color">
-      <option>green</option><option>blue</option><option>off</option><option>blink</option>
-    </select>
-  </label>
-  <br>
-  <label>Angle (°) <input id="angle" type="number" value="10"></label>
-  <label>Vitesse (°/s) <input id="speed" type="number" value="5"></label>
-  <label>Imax (mA) <input id="imax" type="number" value="500"></label>
-  <br>
-  <label>Homing
-    <select id="mode">
-      <option>current_zero</option><option>stallguard</option><option>index</option>
-    </select>
-  </label>
-  <label>Sens
-    <select id="direction"><option>positive</option><option>negative</option></select>
-  </label>
-  <p>
-    <button onclick="send()">Envoyer</button>
-    <button onclick="send('stop')">STOP tous</button>
-  </p>
-  <pre id="log"></pre>
+      <div data-for="movement">
+        <div id="single">
+          <label>Angle (°) <input id="angle" type="number" value="10"></label>
+          <label>Vitesse (°/s) <input id="speed" type="number" value="5"></label>
+          <label>Imax (mA) <input id="imax" type="number" value="500"></label>
+        </div>
+        <div id="multi"></div>
+      </div>
+
+      <div data-for="homing">
+        <label>Mode
+          <select id="mode">
+            <option>current_zero</option><option>stallguard</option><option>index</option>
+          </select>
+        </label>
+        <label>Sens <select id="direction"><option>positive</option><option>negative</option></select></label>
+        <label>Vitesse (°/s) <input id="homing_speed" type="number" value="5"></label>
+      </div>
+
+      <div data-for="led">
+        <label>Couleur
+          <select id="color">
+            <option>green</option><option>blue</option><option>off</option><option>blink</option>
+          </select>
+        </label>
+      </div>
+
+      <div data-for="init">
+        <label>Option
+          <select id="init_option">
+            <option>re_init</option><option>clear_defaults</option>
+            <option>get_info</option><option>reset</option>
+          </select>
+        </label>
+      </div>
+
+      <div data-for="save_reload">
+        <label>Option
+          <select id="save_option">
+            <option>CMD_SAVE_ALL</option><option>CMD_REBOOT_MCU</option><option>CMD_LOAD_DEFAULT</option>
+          </select>
+        </label>
+      </div>
+
+      <div data-for="config">
+        <p>
+          <label><input type="checkbox" name="flags" value="save_flash">save_flash</label>
+          <label><input type="checkbox" name="flags" value="read_request">read_request</label>
+          <label><input type="checkbox" name="flags" value="reset_default">reset_default</label>
+        </p>
+        <p>
+          <label><input type="checkbox" name="ctrl" value="spreadcycle">spreadcycle</label>
+          <label><input type="checkbox" name="ctrl" value="shaft_dir">shaft_dir</label>
+          <label><input type="checkbox" name="ctrl" value="stallguard">stallguard</label>
+        </p>
+        <label>Micro-pas
+          <select id="microsteps">
+            <option>256</option><option>128</option><option>64</option><option>32</option>
+            <option selected>16</option><option>8</option><option>4</option><option>2</option><option>1</option>
+          </select>
+        </label>
+        <label>Fullsteps <select id="fullsteps"><option>200</option><option>400</option></select></label>
+        <label>IHOLD <input id="ihold" type="number" value="200"></label>
+        <label>IRUN <input id="irun" type="number" value="500"></label>
+        <label>Angle min <input id="angle_min" type="number" value="-90"></label>
+        <label>Angle max <input id="angle_max" type="number" value="90"></label>
+        <label>Kp <input id="kp" type="number" value="0"></label>
+        <label>Ki <input id="ki" type="number" value="0"></label>
+        <label>Kd <input id="kd" type="number" value="0"></label>
+      </div>
+
+      <p><button class="send" onclick="send()">Envoyer</button></p>
+    </div>
+    <div id="log"></div>
+  </main>
 
   <script>
-    function value(id) {
-      return document.getElementById(id).value;
+    const $ = (id) => document.getElementById(id);
+
+    for (let n = 1; n <= 6; n++) {
+      $("multi").insertAdjacentHTML("beforeend", `
+        <div class="row">
+          <label><input type="checkbox" id="use${n}">M${n}</label>
+          <label>° <input type="number" id="a${n}" value="10"></label>
+          <label>°/s <input type="number" id="s${n}" value="5"></label>
+          <label>mA <input type="number" id="i${n}" value="500"></label>
+        </div>`);
+    }
+
+    function update() {
+      for (const panel of document.querySelectorAll("[data-for]")) {
+        panel.hidden = panel.dataset.for !== $("action").value;
+      }
+      const all = $("motor").value === "all";
+      $("single").hidden = all;
+      $("multi").hidden = !all;
+    }
+
+    function checked(name) {
+      return [...document.querySelectorAll(`input[name=${name}]:checked`)].map((box) => box.value);
     }
 
     function send(forced) {
       const form = {};
-      const ids = ["action", "motor", "color", "angle", "speed", "imax", "mode", "direction"];
-      for (const id of ids) {
-        form[id] = value(id);
+      for (const field of document.querySelectorAll("input[id], select[id]")) {
+        form[field.id] = field.value;
+      }
+      form.flags = checked("flags");
+      form.ctrl = checked("ctrl");
+      form.moves = {};
+      for (let n = 1; n <= 6; n++) {
+        if ($("use" + n).checked) {
+          form.moves[n] = [$("a" + n).value, $("s" + n).value, $("i" + n).value];
+        }
       }
       if (forced) {
         form.action = forced;
@@ -72,11 +179,22 @@
       fetch("/send", { method: "POST", body: JSON.stringify(form) });
     }
 
+    let previous = "";
+
     async function refresh() {
-      const response = await fetch("/log");
-      document.getElementById("log").textContent = await response.text();
+      const text = await (await fetch("/log")).text();
+      if (text === previous) return;
+      previous = text;
+      $("log").replaceChildren(...JSON.parse(text).map((entry) => {
+        const line = document.createElement("div");
+        line.className = entry.kind;
+        line.textContent = entry.text;
+        return line;
+      }));
+      $("log").scrollTop = $("log").scrollHeight;
     }
 
+    update();
     setInterval(refresh, 500);
   </script>
 </body>
