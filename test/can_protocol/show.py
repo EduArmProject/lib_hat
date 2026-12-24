@@ -1,8 +1,7 @@
 import struct
 
 from can_protocol import protocol as p
-from can_protocol.decode import find_name
-
+from can_protocol.canbus import find_name
 
 def bit_names(table, value):
     return [name for name in table if value & table[name]]

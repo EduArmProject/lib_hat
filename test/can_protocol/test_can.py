@@ -5,7 +5,6 @@ from collections import deque
 
 import can
 
-from can_protocol import encode
 from can_protocol.canbus import CanBus
 from show import format_rx, format_tx
 
@@ -37,15 +36,6 @@ def open_bus():
     return CanBus()
 
 
-def send(bus, msg):
-    try:
-        bus.send(msg)
-    except can.CanError as error:
-        log("error", f"TX ERROR : {error}")
-        return
-    log("tx", format_tx(msg))
-
-
 def listen(bus):
     while True:
         try:
@@ -61,7 +51,7 @@ def listen(bus):
 def main():
     bus = open_bus()
     try:
-        send(bus, encode.led("blink"))
+        log("tx", format_tx(bus.led("blink")))
         print("Listening... Ctrl+C to quit")
         listen(bus)
     except KeyboardInterrupt:

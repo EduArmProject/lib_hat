@@ -3,8 +3,8 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from can_protocol import encode
-from test_can import get_history, listen, log, open_bus, send
+from show import format_tx
+from test_can import get_history, listen, log, open_bus
 
 PORT = 8000
 PAGE = Path(__file__).parent / "index.html"
@@ -12,37 +12,37 @@ PAGE = Path(__file__).parent / "index.html"
 bus = None
 
 
-def build_message(form):
+def send_command(form):
     action = form["action"]
     motor = None if form["motor"] == "all" else int(form["motor"])
 
     if action == "stop":
-        return encode.stop(motor)
+        return bus.stop(motor)
     if action == "activate":
-        return encode.activate(motor)
+        return bus.activate(motor)
     if action == "desactivate":
-        return encode.desactivate(motor)
+        return bus.desactivate(motor)
     if action == "led":
-        return encode.led(form["color"], motor)
+        return bus.led(form["color"], motor)
     if action == "init":
-        return encode.init(form["init_option"], motor)
+        return bus.init(form["init_option"], motor)
     if action == "save_reload":
-        return encode.save_reload(form["save_option"], motor)
+        return bus.save_reload(form["save_option"], motor)
     if action == "homing":
-        return encode.homing(motor, form["mode"], form["direction"],
-                             float(form["homing_speed"]))
+        return bus.homing(motor, form["mode"], form["direction"],
+                          float(form["homing_speed"]))
     if action == "movement":
         if motor is not None:
-            return encode.move(motor, float(form["angle"]),
-                               float(form["speed"]), int(form["imax"]))
+            return bus.move_one_motor(motor, float(form["angle"]),
+                                      float(form["speed"]), int(form["imax"]))
         moves = {}
         for number, values in form["moves"].items():
             moves[int(number)] = (float(values[0]), float(values[1]), int(values[2]))
         if not moves:
             raise ValueError("coche au moins un moteur")
-        return encode.move_all(moves)
+        return bus.move_all_motors(moves)
     if action == "config":
-        return encode.config(
+        return bus.config(
             motor,
             flags=form["flags"],
             ctrl=form["ctrl"],
@@ -81,7 +81,7 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers["Content-Length"])
         try:
             form = json.loads(self.rfile.read(length))
-            send(bus, build_message(form))
+            log("tx", format_tx(send_command(form)))
         except Exception as error:
             log("error", f"ERROR : {error!r}")
         self.reply("text/plain", "ok")
