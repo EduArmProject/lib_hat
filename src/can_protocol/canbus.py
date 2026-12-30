@@ -17,7 +17,7 @@ from can_protocol.protocol import MOTOR_COUNT
 from can_protocol.protocol import MOVE_ALL_SIZE
 from can_protocol.protocol import SLOT_SIZE
 
-CHANNEL = "vcan0"  # local tests: "vcan0"
+CHANNEL = "can0"  # local tests: "vcan0"
 INTERFACE = "socketcan"
 
 #-----------------------------------------------
@@ -54,7 +54,7 @@ class CanBus:
             data=data,
             is_extended_id=False,
             is_fd=True,
-            bitrate_switch=False,
+            bitrate_switch=True,
             is_rx=False,
         )
 
