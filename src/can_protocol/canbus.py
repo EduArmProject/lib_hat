@@ -64,14 +64,14 @@ class CanBus:
     def send_frame(self, action, motor, data):
         msg = self.build(action, motor, data)
         self.send(msg)
-        print("TX : ", msg)
+        print("TX : ", msg, flush=True)
         return msg
 
     def receive(self, timeout=1.0):
         msg = self.bus.recv(timeout)
         if msg is None:
             return None
-        print("RX : ", msg)
+        print("RX : ", msg, flush=True)
         return self.decode(msg)
 
     def close(self):
